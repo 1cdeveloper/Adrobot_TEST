@@ -1,0 +1,17 @@
+services:
+  web:
+    build: .
+    env_file:
+      - .env
+    environment:
+      - SQLITE_PATH=/data/db.sqlite3
+    ports:
+      - "8000:8000"
+    volumes:
+      - app_data:/data
+    command: >
+      sh -c "python manage.py migrate &&
+             gunicorn adrobot.wsgi:application --bind 0.0.0.0:8000"
+
+volumes:
+  app_data:

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Создать кампанию</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+      .card { max-width: 560px; padding: 20px; border: 1px solid #e5e7eb; border-radius: 12px; }
+      label { display: block; font-weight: 600; margin: 12px 0 6px; }
+      input { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; }
+      .btn { margin-top: 16px; padding: 10px 14px; border: 0; border-radius: 10px; background: #111827; color: #fff; cursor: pointer; }
+      .err { margin-top: 12px; color: #b91c1c; }
+      .hint { color: #6b7280; font-size: 14px; margin-top: 8px; }
+      .ac { position: relative; }
+      .ac-list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; display: none; z-index: 10; }
+      .ac-item { padding: 10px; cursor: pointer; border-top: 1px solid #f3f4f6; }
+      .ac-item:hover { background: #f9fafb; }
+      .ac-item:first-child { border-top: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h2>Создание кампании</h2>
+      <form method="post" action="{% url 'campaign_create' %}">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="err">{{ form.non_field_errors }}</div>{% endif %}
+
+        <label for="{{ form.name.id_for_label }}">Название</label>
+        {{ form.name }}
+        {% if form.name.errors %}<div class="err">{{ form.name.errors }}</div>{% endif %}
+
+        <label for="{{ form.country_code.id_for_label }}">Код страны (например, US)</label>
+        {{ form.country_code }}
+        {% if form.country_code.errors %}<div class="err">{{ form.country_code.errors }}</div>{% endif %}
+
+        <label for="{{ form.redirect_url.id_for_label }}">Redirect URL (для country-стрима)</label>
+        {{ form.redirect_url }}
+        {% if form.redirect_url.errors %}<div class="err">{{ form.redirect_url.errors }}</div>{% endif %}
+
+        <label for="{{ form.offer_id.id_for_label }}">Офферы</label>
+        <div class="ac">
+          {{ form.offer_id }}
+          {{ form.offer_ids.as_hidden }}
+          <div class="ac-list" id="offer-ac"></div>
+        </div>
+        {% if form.offer_id.errors %}<div class="err">{{ form.offer_id.errors }}</div>{% endif %}
+        {% if form.offer_ids.errors %}<div class="err">{{ form.offer_ids.errors }}</div>{% endif %}
+        <div id="chosen-offers" class="hint"></div>
+
+        <button class="btn" type="submit">Создать</button>
+        <div class="hint">Создаст кампанию + 2 стрима: country → google.com и offers-flow со списком офферов.</div>
+      </form>
+    </div>
+
+    <script>
+      (function () {
+        const input = document.getElementById("id_offer_id");
+        const hidden = document.getElementById("id_offer_ids");
+        const chosen = document.getElementById("chosen-offers");
+        const list = document.getElementById("offer-ac");
+        if (!input || !list || !hidden || !chosen) return;
+
+        let lastQ = "";
+        let t = null;
+        let selected = [];
+
+        function hide() { list.style.display = "none"; list.innerHTML = ""; }
+        function syncHidden() {
+          hidden.value = selected.join(",");
+          chosen.textContent = selected.length ? ("Выбрано: " + selected.join(", ")) : "";
+        }
+        function show(items) {
+          list.innerHTML = "";
+          for (const it of items) {
+            const div = document.createElement("div");
+            div.className = "ac-item";
+            div.textContent = `${it.id} — ${it.name || ""}`;
+            div.addEventListener("mousedown", (e) => {
+              e.preventDefault();
+              const id = Number(it.id);
+              if (id && !selected.includes(id)) selected.push(id);
+              syncHidden();
+              input.value = "";
+              hide();
+            });
+            list.appendChild(div);
+          }
+          list.style.display = items.length ? "block" : "none";
+        }
+
+        input.addEventListener("input", () => {
+          const q = (input.value || "").trim();
+          if (q.length < 1) { hide(); return; }
+          lastQ = q;
+          if (t) clearTimeout(t);
+          t = setTimeout(async () => {
+            try {
+              const resp = await fetch(`/campaigns/offers?q=${encodeURIComponent(lastQ)}`, { headers: { "Accept": "application/json" } });
+              if (!resp.ok) return hide();
+              const data = await resp.json();
+              if ((input.value || "").trim() !== lastQ) return;
+              show((data && data.results) || []);
+            } catch (_) {
+              hide();
+            }
+          }, 200);
+        });
+
+        document.addEventListener("click", (e) => {
+          if (e.target !== input && !list.contains(e.target)) hide();
+        });
+
+        // allow backspace removal when input empty
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Backspace" && (input.value || "").trim() === "" && selected.length) {
+            selected.pop();
+            syncHidden();
+          }
+        });
+
+        syncHidden();
+      })();
+    </script>
+  </body>
+</html>

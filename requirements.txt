@@ -1,0 +1,9 @@
+django==5.2.12
+requests==2.32.5
+python-dotenv==1.2.2
+gunicorn==25.1.0
+
+# tests
+pytest==9.0.2
+pytest-django==4.12.0
+responses==0.26.0

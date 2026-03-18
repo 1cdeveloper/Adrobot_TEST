@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Кампании</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+      .card { padding: 20px; border: 1px solid #e5e7eb; border-radius: 12px; max-width: 820px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+      th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e5e7eb; }
+      .muted { color: #6b7280; }
+      .btn { padding: 10px 14px; border: 0; border-radius: 10px; background: #111827; color: #fff; cursor: pointer; }
+      input { padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; width: 220px; }
+      a { color: #111827; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px;">
+        <h2 style="margin:0;">Кампании (локальная БД)</h2>
+        <div><a href="{% url 'campaign_create' %}">+ Создать новую</a></div>
+      </div>
+
+      <form method="post" action="{% url 'campaign_import' %}" style="margin-top: 14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        {% csrf_token %}
+        <input name="campaign_id" placeholder="Keitaro campaign id" inputmode="numeric" />
+        <button class="btn" type="submit">Import из Keitaro</button>
+        <span class="muted">Подтянет кампанию и перейдёт в редактор.</span>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Keitaro id</th>
+            <th>Название</th>
+            <th>Country</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in campaigns %}
+            <tr>
+              <td>{{ c.keitaro_id }}</td>
+              <td>{{ c.name }}</td>
+              <td>{{ c.country_code }}</td>
+              <td><a href="{% url 'campaign_detail' keitaro_id=c.keitaro_id %}">Открыть</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="muted">Пока нет кампаний в локальной БД.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </body>
+</html>

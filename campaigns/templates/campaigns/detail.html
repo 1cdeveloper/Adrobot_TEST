@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Кампания {{ campaign.keitaro_id }}</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+      .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+      .card { padding: 20px; border: 1px solid #e5e7eb; border-radius: 12px; }
+      .card.wide { min-width: 520px; }
+      .muted { color: #6b7280; }
+      table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+      th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e5e7eb; }
+      .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #f3f4f6; }
+      .btn { padding: 10px 14px; border: 0; border-radius: 10px; background: #111827; color: #fff; cursor: pointer; }
+      input, select { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; }
+      label { display: block; font-weight: 600; margin: 12px 0 6px; }
+      .danger { background: #b91c1c; }
+      .top { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+      a { color: #111827; }
+      .ac { position: relative; display:inline-block; }
+      .ac-list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; display: none; z-index: 10; min-width: 320px; max-width: 520px; }
+      .ac-item { padding: 10px; cursor: pointer; border-top: 1px solid #f3f4f6; }
+      .ac-item:hover { background: #f9fafb; }
+      .ac-item:first-child { border-top: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <div>
+        <h2>{{ campaign.name }}</h2>
+        <div class="muted">Keitaro campaign id: <strong>{{ campaign.keitaro_id }}</strong> · country: {{ campaign.country_code }}</div>
+      </div>
+      <div><a href="{% url 'campaign_create' %}">+ Создать новую</a></div>
+    </div>
+
+    <div class="row">
+      <div class="card wide">
+        <div style="display:flex; gap:12px; align-items:center; justify-content: space-between;">
+          <h3 style="margin:0;">Потоки (Streams)</h3>
+          <form method="post" action="{% url 'editor_fetch_streams' keitaro_id=campaign.keitaro_id %}">
+            {% csrf_token %}
+            <button class="btn" type="submit">Fetch Streams</button>
+          </form>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Keitaro stream id</th>
+              <th>Статус</th>
+              <th>Офферы</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in streams %}
+              <tr>
+                <td>{{ s.keitaro_id }}</td>
+                <td>
+                  {% if s.is_published %}
+                    <span class="badge" style="background:#ecfeff;">Published</span>
+                  {% else %}
+                    <span class="badge" style="background:#fef9c3;">Draft</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if s.stream_offers.all|length == 0 %}
+                    <span class="muted">Нет офферов</span>
+                  {% else %}
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                      {% for o in s.stream_offers.all %}
+                        <div>
+                          {% if o.status == "removed" %}
+                            <span class="badge" style="background:#f3f4f6; color:#6b7280;">Removed</span>
+                          {% endif %}
+                          <strong>#{{ o.offer_id }}</strong>
+                          <span class="muted">вес: {{ o.weight }}%</span>
+                          {% if o.pinned %}<span class="badge">pinned</span>{% endif %}
+                          {% if o.status == "active" %}
+                            <form method="post" action="{% url 'editor_remove_offer' keitaro_id=campaign.keitaro_id stream_id=s.keitaro_id offer_id=o.offer_id %}" style="display:inline;">
+                              {% csrf_token %}
+                              <button class="btn danger" type="submit" style="padding:6px 10px; border-radius:8px; margin-left:8px;">Remove</button>
+                            </form>
+                            <form method="post" action="{% url 'editor_toggle_pin' keitaro_id=campaign.keitaro_id stream_id=s.keitaro_id offer_id=o.offer_id %}" style="display:inline;">
+                              {% csrf_token %}
+                              <button class="btn" type="submit" style="padding:6px 10px; border-radius:8px; margin-left:6px;">Pin</button>
+                            </form>
+                            <form method="post" action="{% url 'editor_set_weight' keitaro_id=campaign.keitaro_id stream_id=s.keitaro_id offer_id=o.offer_id %}" style="display:inline;">
+                              {% csrf_token %}
+                              <input name="weight" type="number" min="0" max="100" value="{{ o.weight }}" style="width:84px; padding:6px; margin-left:6px;" />
+                              <button class="btn" type="submit" style="padding:6px 10px; border-radius:8px;">Set</button>
+                            </form>
+                          {% else %}
+                            <form method="post" action="{% url 'editor_bring_back_offer' keitaro_id=campaign.keitaro_id stream_id=s.keitaro_id offer_id=o.offer_id %}" style="display:inline;">
+                              {% csrf_token %}
+                              <button class="btn" type="submit" style="padding:6px 10px; border-radius:8px; margin-left:8px;">Bring Back</button>
+                            </form>
+                          {% endif %}
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+
+                  <div style="margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap: wrap;">
+                    <form method="post" action="{% url 'editor_add_offer' keitaro_id=campaign.keitaro_id stream_id=s.keitaro_id %}">
+                      {% csrf_token %}
+                      <span class="ac">
+                        <input class="offer-ac-input" name="offer_id" placeholder="offer_id" inputmode="numeric" autocomplete="off" style="width:140px; padding:8px; border:1px solid #d1d5db; border-radius:8px;" />
+                        <span class="ac-list"></span>
+                      </span>
+                      <button class="btn" type="submit" style="padding:8px 12px; border-radius:8px;">Add</button>
+                    </form>
+                    <form method="post" action="{% url 'editor_cancel_stream' keitaro_id=campaign.keitaro_id stream_id=s.keitaro_id %}">
+                      {% csrf_token %}
+                      <button class="btn" type="submit" style="padding:8px 12px; border-radius:8px; background:#374151;">Cancel</button>
+                    </form>
+                    <form method="post" action="{% url 'editor_push_stream' keitaro_id=campaign.keitaro_id stream_id=s.keitaro_id %}">
+                      {% csrf_token %}
+                      <button class="btn" type="submit" style="padding:8px 12px; border-radius:8px;">Push to KT</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="muted">Стримов нет.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const inputs = Array.from(document.querySelectorAll(".offer-ac-input"));
+        if (!inputs.length) return;
+
+        let t = null;
+        let active = null; // { input, list, lastQ }
+
+        function hide(list) { list.style.display = "none"; list.innerHTML = ""; }
+        function show(list, items, input) {
+          list.innerHTML = "";
+          for (const it of items) {
+            const div = document.createElement("div");
+            div.className = "ac-item";
+            div.textContent = `${it.id} — ${it.name || ""}`;
+            div.addEventListener("mousedown", (e) => {
+              e.preventDefault();
+              input.value = it.id;
+              hide(list);
+            });
+            list.appendChild(div);
+          }
+          list.style.display = items.length ? "block" : "none";
+        }
+
+        for (const input of inputs) {
+          const wrap = input.closest(".ac");
+          const list = wrap ? wrap.querySelector(".ac-list") : null;
+          if (!list) continue;
+
+          input.addEventListener("input", () => {
+            const q = (input.value || "").trim();
+            if (q.length < 1) return hide(list);
+            active = { input, list, lastQ: q };
+            if (t) clearTimeout(t);
+            t = setTimeout(async () => {
+              try {
+                const resp = await fetch(`/campaigns/offers?q=${encodeURIComponent(active.lastQ)}`, { headers: { "Accept": "application/json" } });
+                if (!resp.ok) return hide(list);
+                const data = await resp.json();
+                if ((input.value || "").trim() !== active.lastQ) return;
+                show(list, (data && data.results) || [], input);
+              } catch (_) {
+                hide(list);
+              }
+            }, 200);
+          });
+
+          input.addEventListener("focus", () => {
+            if ((input.value || "").trim().length < 1) hide(list);
+          });
+
+          document.addEventListener("click", (e) => {
+            if (e.target !== input && !list.contains(e.target)) hide(list);
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
+
