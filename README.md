@@ -87,7 +87,7 @@ UI: `GET /campaigns/{id}/`
 docker compose up --build
 ```
 
-База SQLite сохраняется в volume (кампании не пропадают после пересборки).
+
 
 Откройте `http://127.0.0.1:8000/campaigns/`.
 
